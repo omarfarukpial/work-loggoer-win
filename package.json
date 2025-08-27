@@ -1,6 +1,6 @@
 {
-  "name": "boot-log-pial",
-  "version": "0.0.0",
+  "name": "work-log",
+  "version": "3.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -43,8 +43,8 @@
   },
   "main": "electron/main.js",
   "build": {
-    "appId": "com.pial.bootlog",
-    "productName": "Boot Log",
+    "appId": "com.pial.worklog",
+    "productName": "Work Log",
     "files": [
       "dist/**/*",
       "electron/**/*",

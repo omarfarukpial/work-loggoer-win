@@ -3,7 +3,7 @@ const { app, BrowserWindow, ipcMain, dialog, Menu, nativeTheme } = require('elec
 const path = require('path');
 const fs = require('fs');
 
-const { fetchWindowsEvents, summarizeDailyPower } = require('./backend/windowsEventService');
+const { fetchWindowsEvents, summarizeDailyPower, getEarliestEventYmd } = require('./backend/windowsEventService');
 
 const isDev = !app.isPackaged;
 let mainWindow;
@@ -61,14 +61,17 @@ app.on('activate', () => {
 // IPC: Fetch logs
 ipcMain.handle('logs:fetch', async (_evt, args = {}) => {
   let raw = [];
-  if (args && args.from && args.to) {
+  if (args && args.all === true) {
+    raw = await fetchWindowsEvents({ all: true });
+  } else if (args && args.from && args.to) {
     raw = await fetchWindowsEvents({ from: args.from, to: args.to });
   } else {
-    const days = typeof args.days === 'number' ? args.days : 60;
+    const days = typeof args.days === 'number' ? args.days : 365;
     raw = await fetchWindowsEvents(undefined, days);
   }
   const summary = summarizeDailyPower(raw);
-  return { events: raw, summary };
+  const earliest = await getEarliestEventYmd();
+  return { events: raw, summary, earliest };
 });
 
 // IPC: Export CSV

@@ -21,14 +21,14 @@ import { PowerSummaryRow } from '../services/logs.service';
     <div class="toolbar">
       <div class="range">
         <div class="date-wrap">
-          <input #fromEl type="date" [(ngModel)]="from" [min]="minDate" [max]="maxDate" title="From date" (change)="autoApply()" (keyup.enter)="autoApply()" />
+          <input #fromEl type="date" [(ngModel)]="from" [min]="minDate" [max]="maxDate" title="From date" />
           <button type="button" class="date-btn" aria-label="Open from date" (click)="openPicker(fromEl)">
             <img src="icons/calendar-orange.svg" alt=""/>
           </button>
         </div>
         <span>—</span>
         <div class="date-wrap">
-          <input #toEl type="date" [(ngModel)]="to" [min]="minDate" [max]="maxDate" title="To date" (change)="autoApply()" (keyup.enter)="autoApply()" />
+          <input #toEl type="date" [(ngModel)]="to" [min]="minDate" [max]="maxDate" title="To date" />
           <button type="button" class="date-btn" aria-label="Open to date" (click)="openPicker(toEl)">
             <img src="icons/calendar-orange.svg" alt=""/>
           </button>
@@ -105,6 +105,8 @@ import { PowerSummaryRow } from '../services/logs.service';
 export class HistoryTableComponent implements OnChanges, OnDestroy {
   rows: PowerSummaryRow[] = [];
   @Input() set rowsInput(value: PowerSummaryRow[]){ this.rows = Array.isArray(value) ? value : []; }
+  @Input() earliest: string | undefined;
+  @Input() todayStartIso?: string;
   @Output() range = new EventEmitter<{ from: string; to: string }>();
   @Input() resetVersion = 0; // bump to reset date range to defaults
   from = '';
@@ -171,16 +173,20 @@ export class HistoryTableComponent implements OnChanges, OnDestroy {
       const d = new Date();
       d.setDate(d.getDate() - 1);
       const yesterday = d.toLocaleDateString('en-CA');
-      this.minDate = earliest || '';
+  // Cap at earliest known log date if provided by backend
+  this.minDate = this.earliest || '';
       this.maxDate = yesterday;
-      if (!this.from) this.from = this.minDate;
+      // Keep current default range aligned to what we have, but allow user to go older
+      if (!this.from) this.from = earliest || '';
       if (!this.to) this.to = this.maxDate;
       this.boundsInitialized = true;
     }
 
     // Setup today's start from firstEvent
-    const todayRow = (this.rows || []).find(r => r.date === this.today);
-    const startIso = todayRow?.firstEvent?.time || '';
+  // Use provided todayStartIso if available (from full dataset),
+  // otherwise fallback to the filtered rows.
+  const todayRow = (this.rows || []).find(r => r.date === this.today);
+  const startIso = this.todayStartIso || todayRow?.firstEvent?.time || '';
     const start = startIso ? new Date(startIso).getTime() : NaN;
     this.todayStartMs = isFinite(start) && start > 0 ? start : 0;
     this.startTimer();

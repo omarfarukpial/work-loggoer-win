@@ -22,10 +22,20 @@ function runPowershell(ps) {
   });
 }
 
-async function fetchWindowsEvents(range, days = 60) {
+async function fetchWindowsEvents(range, days = 365) {
   // If range provided, expect { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' }
+  // If range.all === true, fetch all matching events without date limits
   let ps;
-  if (range && range.from && range.to) {
+  if (range && range.all === true) {
+    ps = `
+    $ids = 6005,6006,6008,41,1;
+    $filter = @{ LogName='System'; Id=$ids };
+    $events = Get-WinEvent -FilterHashtable $filter |
+      Sort-Object TimeCreated |
+      Select-Object @{Name='TimeCreated';Expression={$_.TimeCreated.ToUniversalTime().ToString('o')}}, Id, ProviderName, LevelDisplayName, Message;
+    $events | ConvertTo-Json -Depth 4
+    `;
+  } else if (range && range.from && range.to) {
     ps = `
     $from = Get-Date '${range.from} 00:00:00';
     $to = Get-Date '${range.to} 23:59:59.999';
@@ -109,3 +119,27 @@ function summarizeDailyPower(events) {
 }
 
 module.exports = { fetchWindowsEvents, summarizeDailyPower };
+
+// Get earliest matching event date (YYYY-MM-DD, local) for capping date pickers
+async function getEarliestEventYmd() {
+  const ps = `
+  $ids = 6005,6006,6008,41,1;
+  $filter = @{ LogName='System'; Id=$ids };
+  $evt = Get-WinEvent -FilterHashtable $filter -Oldest -MaxEvents 1 | Select-Object TimeCreated;
+  if ($evt) { $evt.TimeCreated.ToUniversalTime().ToString('o') } else { '' }
+  `;
+  try {
+    const out = await runPowershell(ps);
+    const iso = (out || '').trim();
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    // Convert to local YYYY-MM-DD
+    const ymd = d.toLocaleDateString('en-CA');
+    return ymd;
+  } catch {
+    return '';
+  }
+}
+
+module.exports.getEarliestEventYmd = getEarliestEventYmd;

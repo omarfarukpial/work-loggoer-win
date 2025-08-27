@@ -33,7 +33,7 @@
 <div class="page">
   <app-navbar (refresh)="onRefresh()" (export)="onExport()" (range)="onRange($event)"></app-navbar>
   <div class="content" style="margin-top:12px">
-    <app-history-table [rowsInput]="summary()" [resetVersion]="resetVersion" (range)="onRange($event)"></app-history-table>
+  <app-history-table [rowsInput]="summary()" [earliest]="logs.earliest()" [todayStartIso]="logs.todayStartIso()" [resetVersion]="resetVersion" (range)="onRange($event)"></app-history-table>
   </div>
 
   <!-- Loader overlay -->
